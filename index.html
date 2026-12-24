@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this site's own scripts may run. connect-src stays open to https and localhost for custom AI servers. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Chategories: the category word game you play against AI</title>
+  <meta name="description" content="A category-based word game played against, and scored by, the AI of your choice.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-phase="idle">
+  <header class="topbar">
+    <h1 class="brand">Chategories <span id="brandWith"></span></h1>
+    <div class="scores" aria-label="Match score">
+      <div class="score you"><span class="who" id="playerName">You</span><b id="playerPoints">0</b><small id="playerAcc"></small></div>
+      <div class="score ai" id="aiScore"><span class="who" id="aiName">AI</span><b id="aiPoints">0</b><small id="aiAcc"></small></div>
+      <span class="round" id="roundLabel"></span>
+    </div>
+    <nav class="tools">
+      <button class="tool" id="logBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Log</span></button>
+      <button class="tool" id="helpBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.7M12 17v.01"/></svg><span>Rules</span></button>
+      <button class="tool" id="settingsBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
+    </nav>
+  </header>
+
+  <main class="game">
+    <section class="board" aria-label="Categories">
+      <button class="notice" id="connectNotice" type="button" hidden></button>
+      <form id="answers" autocomplete="off" novalidate><ol class="rows" id="rows"></ol></form>
+      <div class="veil" id="pausedVeil" hidden><p>Paused</p><button class="btn primary" id="resumeBtn" type="button">Resume</button></div>
+    </section>
+
+    <aside class="panel" aria-label="Round controls">
+      <div class="letterbox">
+        <span class="label">Letter</span>
+        <output class="letter" id="letter" aria-live="polite">–</output>
+      </div>
+      <div class="timer" id="timer" role="timer" aria-label="Time remaining">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs><linearGradient id="ring" x1="0" x2="0" y1="0" y2="1"><stop class="ring-a"/><stop offset="1" class="ring-b"/></linearGradient></defs>
+          <circle class="track" cx="60" cy="60" r="50"/><circle class="fill" id="ringFill" cx="60" cy="60" r="50" pathLength="100"/>
+        </svg>
+        <span id="seconds">120</span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="mainBtn" type="button">Get Letter</button>
+        <button class="btn secondary" id="altBtn" type="button">Start Round</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </aside>
+  </main>
+
+  <dialog id="settingsDialog" class="sheet" aria-labelledby="settingsTitle"></dialog>
+
+  <dialog id="categoryDialog" class="sheet" aria-labelledby="categoryTitle">
+    <header><h2 id="categoryTitle">Choose categories</h2><button class="close" type="button" data-close aria-label="Close">×</button></header>
+    <div class="finder">
+      <input type="search" id="categorySearch" placeholder="Search categories" aria-label="Search categories" autocomplete="off">
+      <button class="btn plain compact" id="categoriesOn" type="button">All on</button>
+      <button class="btn plain compact" id="categoriesOff" type="button">All off</button>
+    </div>
+    <div class="body" id="categoryBody"></div>
+    <footer><span class="fine" id="categoryCount" role="status"></span><button class="btn primary compact" type="button" data-close>Done</button></footer>
+  </dialog>
+
+  <dialog id="logDialog" class="sheet" aria-labelledby="logTitle">
+    <header><h2 id="logTitle">Log</h2><button class="close" type="button" data-close aria-label="Close">×</button></header>
+    <div class="body" id="logBody"></div>
+  </dialog>
+
+  <dialog id="helpDialog" class="sheet" aria-labelledby="helpTitle">
+    <header><h2 id="helpTitle">How to play</h2><button class="close" type="button" data-close aria-label="Close">×</button></header>
+    <div class="body prose">
+      <ol>
+        <li><b>Get a letter</b>, then start the round to reveal the categories.</li>
+        <li><b>Name something in each category</b> that starts with the letter, before time runs out.</li>
+        <li><b>The AI plays the same hand</b>, then a judge rules on every answer without knowing whose it is.</li>
+      </ol>
+      <h3>Scoring</h3>
+      <p>A valid answer earns 1 point. With the alliteration bonus on, a name or title earns 1 point for each word starting with the letter, so <i>Marilyn Monroe</i> is worth 2 for M. A leading “the”, “a” or “an” is skipped unless you turn that off.</p>
+      <p>Disagree with the judge? Use the <b>Overrule</b> button beside any result.</p>
+      <h3>Keyboard</h3>
+      <dl class="keys">
+        <dt><kbd>Enter</kbd> or <kbd>Tab</kbd></dt><dd>Next category</dd>
+        <dt><kbd>Shift</kbd> + either</dt><dd>Previous category</dd>
+        <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Finish the round early</dd>
+      </dl>
+      <h3>Your API key</h3>
+      <p>This site has no server. Your key goes from your browser straight to the AI provider you choose, and your provider bills you for use. A typical round makes two short requests.</p>
+    </div>
+  </dialog>
+
+  <dialog id="matchDialog" class="sheet small" aria-labelledby="matchTitle">
+    <header><h2 id="matchTitle">Match over</h2><button class="close" type="button" data-close aria-label="Close">×</button></header>
+    <div class="body" id="matchBody"></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" role="alert"></div>
+  <noscript>Chategories needs JavaScript to run.</noscript>
+</body>
+</html>
